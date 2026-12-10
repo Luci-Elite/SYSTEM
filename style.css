@@ -145,31 +145,167 @@ label {
    LOGIN PAGE
    ============================================================ */
 #login {
+  --hero1: #04475a;
+  --hero2: #13b5ad;
+  --lbtn: #2b3240;
   min-height: 100vh;
   display: grid;
-  place-items: center;
-  padding: 16px;
-  background: radial-gradient(1200px 600px at 10% -10%, color-mix(in srgb, var(--acc) 22%, #fff), transparent), radial-gradient(900px 500px at 110% 110%, color-mix(in srgb, var(--acc) 16%, #fff), transparent), var(--bg);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  background: #fff;
+}
+/* left side: coloured panel with logo and the globe */
+.lhero {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(900px 600px at 30% 80%, var(--hero2), transparent 65%), linear-gradient(160deg, var(--hero1), #0a6d76 55%, var(--hero2));
+}
+.lhero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 2px, transparent 2px 14px);
+  pointer-events: none;
+}
+.lh-logo {
+  position: absolute;
+  top: 32px;
+  left: 32px;
+  z-index: 2;
+  background: #fff;
+  border-radius: 10px;
+  padding: 8px 16px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.18);
+  max-width: 70%;
+}
+.lh-logo img {
+  display: block;
+  height: 48px;
+  max-width: 100%;
+  object-fit: contain;
+}
+.lh-logo b {
+  font-size: 26px;
+  letter-spacing: .02em;
+  color: #0a3d4a;
+}
+#lhGlobe {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: min(78%, 62vh);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+/* right side: sign-in card */
+.lright {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  position: relative;
 }
 .lbox {
   background: var(--card);
-  width: 380px;
+  width: 450px;
   max-width: 100%;
   padding: 36px 32px;
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  box-shadow: 0 20px 50px rgba(30,34,70,.12);
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(30,34,70,.10);
 }
 .lbox h1 {
-  font-size: 20px;
-  margin-bottom: 4px;
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 22px;
+  color: #111827;
 }
 .lbox p {
   color: var(--mut);
   margin: 0 0 18px;
 }
 .lbox .f {
-  margin-bottom: 12px;
+  margin-bottom: 16px;
+}
+.lbox .f label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #111827;
+}
+.lbox .f input {
+  padding: 13px 14px;
+  font-size: 14.5px;
+  border-radius: 8px;
+}
+.lbox .req {
+  color: #e11d48;
+  font-style: normal;
+}
+.lbox .btn {
+  background: var(--lbtn);
+  padding: 13px 16px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.lbox #tabs {
+  display: none !important;
+}
+.lbox #v_fp h3,
+.lbox #v_rp h3 {
+  display: none;
+}
+.lbox .lalt,
+.lbox .lalt2 {
+  text-align: center;
+  margin: 16px 0 0;
+}
+.lbox .lalt2 {
+  margin-top: 8px;
+  font-size: 13.5px;
+}
+.lbox .link {
+  color: #1463e6;
+  cursor: pointer;
+  font-weight: 500;
+}
+.lfoot {
+  position: absolute;
+  bottom: 22px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #6b7280;
+  padding: 0 16px;
+}
+@media (max-width: 900px) {
+  #login {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .lhero {
+    height: 120px;
+  }
+  .lh-logo {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .lh-logo img {
+    height: 40px;
+  }
+  #lhGlobe {
+    display: none;
+  }
+  .lright {
+    padding: 20px 16px 70px;
+  }
+  .lbox {
+    box-shadow: none;
+    padding: 24px 8px;
+    width: 100%;
+  }
 }
 
 /* ============================================================
