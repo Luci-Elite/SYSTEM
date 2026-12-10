@@ -7,21 +7,27 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>document.write('<script src="config.js?t='+Date.now()+'"><\/script>')</script>
 <script>try{if(typeof CFG!=='undefined'&&CFG.theme&&CFG.theme.accent)document.documentElement.style.setProperty('--acc',CFG.theme.accent)}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <div id="cssWarn" style="background:#b42318;color:#fff;padding:12px 16px;font:14px Arial,sans-serif">style.css was not found. Upload <b>style.css</b> into the same folder as index.html on GitHub (same level, same name), then reload this page.</div>
 
 <div id="login">
+  <section class="lhero">
+    <div class="lh-logo" id="lhLogo"></div>
+    <canvas id="lhGlobe" width="960" height="960" aria-hidden="true"></canvas>
+  </section>
+  <section class="lright">
   <div class="lbox">
-    <h1>Stock &amp; Invoice System</h1>
+    <h1 id="lh1">Sign in</h1>
     <div class="tabs" id="tabs"><a id="t_in" class="on" onclick="lview('in')">Sign in</a><a id="t_up" onclick="lview('up')">Create account</a></div>
 
     <div id="v_in">
-      <div class="f"><label>Username or email</label><input id="lu" autocomplete="username"></div>
-      <div class="f"><label>Password</label><div class="pw"><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"><button type="button" class="eye" onclick="eye('lp',this)" aria-label="Show or hide password">&#128065;</button></div></div>
+      <div class="f"><label>Username or email <i class="req">*</i></label><input id="lu" placeholder="Enter your username or email" autocomplete="username"></div>
+      <div class="f"><label>Password <i class="req">*</i></label><div class="pw"><input id="lp" type="password" placeholder="Enter your password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"><button type="button" class="eye" onclick="eye('lp',this)" aria-label="Show or hide password">&#128065;</button></div></div>
       <button class="btn" style="width:100%" onclick="doLogin()">Sign in</button>
-      <p style="margin:12px 0 0"><a class="link" onclick="lview('fp')">Forgot password?</a></p>
+      <p class="lalt"><a class="link" onclick="lview('fp')">Forgot password?</a></p>
+      <p class="lalt2">New here? <a class="link" onclick="lview('up')">Create account</a></p>
     </div>
 
     <div id="v_up" style="display:none">
@@ -31,6 +37,7 @@
       <div class="f"><label>Confirm password</label><div class="pw"><input id="sp2" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSignup()"><button type="button" class="eye" onclick="eye('sp2',this)" aria-label="Show or hide password">&#128065;</button></div></div>
       <button class="btn" style="width:100%" onclick="doSignup()">Create account</button>
       <p style="margin:12px 0 0;font-size:12.5px">New accounts can sign in after an admin approves them.</p>
+      <p class="lalt2"><a class="link" onclick="lview('in')">Back to sign in</a></p>
     </div>
 
     <div id="v_fp" style="display:none">
@@ -50,6 +57,8 @@
 
     <p id="lmsg" style="color:var(--bad);margin:12px 0 0"></p>
   </div>
+  <div class="lfoot" id="lhFoot"></div>
+  </section>
 </div>
 
 <div id="app">
@@ -75,6 +84,69 @@
 </div>
 
 <div id="modalBg"><div class="modal" id="modal"></div></div>
+<script>
+/* ---- login page: logo, footer text and the animated globe (config.js > login) ---- */
+(function () {
+  var L = (typeof CFG !== "undefined" && CFG.login) || {};
+  var name = L.name || "Laptopcare";
+  var root = document.documentElement.style;
+  if (L.hero1) root.setProperty("--hero1", L.hero1);
+  if (L.hero2) root.setProperty("--hero2", L.hero2);
+  if (L.button) root.setProperty("--lbtn", L.button);
+  var logo = L.logo || (typeof CFG !== "undefined" && CFG.quote && CFG.quote.logo) || "";
+  var lg = document.getElementById("lhLogo");
+  if (lg) lg.innerHTML = logo ? '<img alt="" src="' + logo + '">' : "<b>" + name.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</b>";
+  var ft = document.getElementById("lhFoot");
+  if (ft) {
+    var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+    ft.innerHTML = "Copyright &copy; " + new Date().getFullYear() + " " + esc(name) + " - All Rights Reserved" + (L.credit ? "<br>" + esc(L.credit) : "");
+  }
+  var cv = document.getElementById("lhGlobe");
+  if (!cv || !cv.getContext) return;
+  var c = cv.getContext("2d"), W = cv.width, R = W * 0.42, cx = W / 2, cy = W / 2, rot = 0;
+  var marks = [[7, 80], [20, 78], [35, 139], [1, 104], [-33, 151]];
+  function land(lat, lon) {
+    var a = lat * Math.PI / 180, b = lon * Math.PI / 180;
+    return Math.sin(b * 2 + a * 3) + Math.cos(b * 3 - a * 2) + 0.6 * Math.sin(b * 5 + a) > 0.35;
+  }
+  function draw() {
+    c.clearRect(0, 0, W, W);
+    var g = c.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.1, cx, cy, R);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#bfeeee");
+    c.save(); c.shadowColor = "rgba(150,255,250,.85)"; c.shadowBlur = 70;
+    c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fillStyle = g; c.fill(); c.restore();
+    for (var lat = -84; lat <= 84; lat += 4) {
+      var n = Math.max(1, Math.round(90 * Math.cos(lat * Math.PI / 180)));
+      for (var i = 0; i < n; i++) {
+        var lon = (i / n) * 360 - 180;
+        if (!land(lat, lon)) continue;
+        var la = lat * Math.PI / 180, lo = (lon + rot) * Math.PI / 180;
+        var z = Math.cos(la) * Math.cos(lo);
+        if (z <= 0.02) continue;
+        var x = cx + R * Math.cos(la) * Math.sin(lo), y = cy - R * Math.sin(la);
+        c.fillStyle = "rgba(20,70,80," + (0.25 + 0.6 * z) + ")";
+        c.beginPath(); c.arc(x, y, 2.2 + 1.8 * z, 0, 7); c.fill();
+      }
+    }
+    marks.forEach(function (m) {
+      var la = m[0] * Math.PI / 180, lo = (m[1] + rot) * Math.PI / 180, z = Math.cos(la) * Math.cos(lo);
+      if (z <= 0.05) return;
+      var x = cx + R * Math.cos(la) * Math.sin(lo), y = cy - R * Math.sin(la);
+      c.save(); c.shadowColor = "#19d3c5"; c.shadowBlur = 24; c.fillStyle = "#19c8bd";
+      c.beginPath(); c.arc(x, y, 9 * z + 3, 0, 7); c.fill(); c.restore();
+    });
+  }
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  rot = -70; draw();
+  if (still) return;
+  (function loop() {
+    var lo = document.getElementById("login");
+    if (lo && lo.style.display !== "none") { rot += 0.18; draw(); }
+    if (lo && lo.style.display === "none") return;
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
 <div id="toast"></div>
 
 <script>
@@ -337,6 +409,7 @@ function lview(v) {
     $("#v_" + x).style.display = x === v ? "block" : "none";
   });
   $("#tabs").style.display = v === "in" || v === "up" ? "flex" : "none";
+  $("#lh1").textContent = { in: "Sign in", up: "Create account", fp: "Forgot password", rp: "Set new password" }[v];
   $("#t_in").classList.toggle("on", v !== "up");
   $("#t_up").classList.toggle("on", v === "up");
   msg("");
