@@ -7,7 +7,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>document.write('<script src="config.js?t='+Date.now()+'"><\/script>')</script>
 <script>try{if(typeof CFG!=='undefined'&&CFG.theme&&CFG.theme.accent)document.documentElement.style.setProperty('--acc',CFG.theme.accent)}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body class="glass">
 <div id="cssWarn" style="background:#b42318;color:#fff;padding:12px 16px;font:14px Arial,sans-serif">style.css was not found. Upload <b>style.css</b> into the same folder as index.html on GitHub (same level, same name), then reload this page.</div>
@@ -3190,7 +3190,7 @@ async function jobList(type) {
     await loadSups();
   } catch (e) {}
   $("#main").innerHTML =
-    `<div class="top"><h2>${JT[type]} job notes</h2><div class="bar"><div style="flex:0;white-space:nowrap"><button class="btn" onclick="jobNew('${type}')">+ New ${JT[type].toLowerCase()} job note</button></div><div style="flex:0;white-space:nowrap"><button class="btn sec" onclick="printJobBlank()">Print blank form</button></div>${hasP("editors") ? '<div style="flex:0;white-space:nowrap"><button class="btn sec" onclick="jsupEdit()">Supplier statuses</button></div>' : ""}</div></div>
+    `<div class="top"><h2>${JT[type]} job notes</h2><div class="bar"><div style="flex:0;white-space:nowrap"><button class="btn" onclick="jobNew('${type}')">+ New ${JT[type].toLowerCase()} job note</button></div><div style="flex:0;white-space:nowrap"><button class="btn sec" onclick="printJobBlank()">Print blank form</button></div>${dxButtons("jobs", type)}${hasP("editors") ? '<div style="flex:0;white-space:nowrap"><button class="btn sec" onclick="jsupEdit()">Supplier statuses</button></div>' : ""}</div></div>
   <div class="card"><div class="bar"><div><label>Status</label><select id="jf_s" onchange="jobLoad()"><option value="">All</option>${JSTAT.map((x) => `<option>${x}</option>`).join("")}</select></div>
    <div><label>From</label><input id="jf_f" type="date" onchange="jobLoad()"></div><div><label>To</label><input id="jf_t" type="date" onchange="jobLoad()"></div>
    ${hasP("jobs") ? `<div><label>Supplier</label><select id="jf_su" onchange="jobLoad()"><option value="">All</option><option value="__none">- none -</option>${(SUPS || []).map((x) => `<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("")}</select></div>` : ""}
@@ -5629,9 +5629,92 @@ async function qListPage(k) {
   QK = k;
   const acc = k === "acc";
   $("#main").innerHTML =
-    `<div class="top"><h2>${acc ? "Accessories quotations" : "Laptop quotations"}</h2><div class="bar"><div style="flex:2"><input id="qs" placeholder="Search customer / quotation no / product" oninput="qLoad()"></div><div style="flex:0;white-space:nowrap"><button class="btn" onclick="qNew('${k}')">+ New quotation</button></div></div></div>
+    `<div class="top"><h2>${acc ? "Accessories quotations" : "Laptop quotations"}</h2><div class="bar"><div style="flex:2"><input id="qs" placeholder="Search customer / quotation no / product" oninput="qLoad()"></div><div style="flex:0;white-space:nowrap"><button class="btn" onclick="qNew('${k}')">+ New quotation</button></div>${dxButtons("quotes")}</div></div>
   <div class="tw"><table><thead><tr><th>No</th><th>Date</th><th>Customer</th><th>${acc ? "Products" : "Model / product"}</th>${acc ? "" : "<th>Subject</th>"}<th class="r">Total (LKR)</th><th></th></tr></thead><tbody id="qbt"></tbody></table></div>`;
   qLoad();
+}
+/* ---- data export / import (backup): quotations + warranty (job notes) ---- */
+const DX = {
+  quotes: { table: "quotations", key: "quote_no", label: "quotations", perm: "quotes", strip: ["id", "created_by", "created_at"] },
+  jobs: { table: "job_notes", key: "job_no", label: "job notes", perm: "jobs", strip: ["id", "created_by", "created_at", "customer_id"] },
+};
+function dxButtons(kind, type) {
+  const a = type ? `'${kind}','${type}'` : `'${kind}'`;
+  return `<div style="flex:0;white-space:nowrap"><button class="btn sec" onclick="dxExport(${a})">Export all</button></div>${
+    isAdmin() ? `<div style="flex:0;white-space:nowrap"><button class="btn sec" onclick="$('#dxfile').click()">Import</button><input id="dxfile" type="file" accept=".json,application/json" style="display:none" onchange="dxImport('${kind}'${type ? ",'" + type + "'" : ""},this)"></div>` : ""
+  }`;
+}
+async function dxFetchAll(d, type) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    let q = sb.from(d.table).select("*").order("id", { ascending: true }).range(from, from + 999);
+    if (type) q = q.eq("job_type", type);
+    const rows = await run(q);
+    out.push(...rows);
+    if (rows.length < 1000) break;
+  }
+  return out;
+}
+async function dxExport(kind, type) {
+  const d = DX[kind];
+  try {
+    const rows = await dxFetchAll(d, type);
+    const pack = { app: "laptopcare-export", version: 1, table: d.table, job_type: type || null, exported_at: new Date().toISOString(), count: rows.length, rows };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(pack, null, 1)], { type: "application/json" }));
+    a.download = `${type || d.table}_export_${today()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 500);
+    toast(`Exported ${rows.length} ${type ? type + " " : ""}${d.label}`);
+  } catch (e) {
+    toast("Export failed: " + (e.message || e));
+  }
+}
+async function dxImport(kind, type, inp) {
+  if (!inp) {
+    inp = type;
+    type = null;
+  }
+  const d = DX[kind],
+    f = inp.files && inp.files[0];
+  if (!f) return;
+  try {
+    let pack;
+    try {
+      pack = JSON.parse(await f.text());
+    } catch (e) {
+      throw new Error("This is not a valid export file");
+    }
+    if (!pack || pack.app !== "laptopcare-export" || pack.table !== d.table || !Array.isArray(pack.rows)) throw new Error(`This file is not a ${d.label} export`);
+    if (type && pack.job_type && pack.job_type !== type) throw new Error(`This file has ${pack.job_type} job notes, but you are on the ${type} page`);
+    const exist = new Set((await dxFetchAll(d, type)).map((x) => x[d.key]));
+    const rows = pack.rows.filter((x) => !(x[d.key] && exist.has(x[d.key])));
+    const skipped = pack.rows.length - rows.length;
+    if (!rows.length) return toast(`Nothing new to import (${skipped} already exist)`);
+    if (!confirm(`Import ${rows.length} ${d.label}?` + (skipped ? `\n${skipped} already in the system will be skipped.` : ""))) return;
+    let done = 0;
+    for (let i = 0; i < rows.length; i += 100) {
+      const batch = rows.slice(i, i + 100).map((x) => {
+        const o = { ...x };
+        d.strip.forEach((k) => delete o[k]);
+        if (type) o.job_type = type;
+        return o;
+      });
+      await run(sb.from(d.table).insert(batch));
+      done += batch.length;
+    }
+    toast(`Imported ${done} ${d.label}` + (skipped ? ` (${skipped} skipped)` : ""));
+    if (kind === "quotes") qLoad();
+    else jobLoad();
+  } catch (e) {
+    toast("Import failed: " + (e.message || e));
+  } finally {
+    inp.value = "";
+  }
 }
 PAGES.quotes = () => qListPage("lap");
 PAGES.quotes_acc = () => qListPage("acc");
